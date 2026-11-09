@@ -4,7 +4,6 @@ import torch.nn.functional as F
 import torch.optim as optim
 import torch.nn.init as init
 
-#matplotlib inline
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -102,7 +101,7 @@ x_true = closedHarmonicSolution(t_smooth, p)
 
 plt.figure()
 plt.plot(t_smooth, x_true, label = 'True solution')
-plt.plot(t_smooth, x_net.data.numpy(), label = 'NN solution')
+plt.plot(t_smooth, x_net.data.numpy(), label = 'FNN solution')
 plt.legend()
 plt.xlabel('Time'), plt.ylabel('Mass displacement')
 plt.xticks(np.arange(0, 1, 0.1))
