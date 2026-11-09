@@ -17,7 +17,7 @@ p = [delta, omega]
 def closedHarmonicSolution(t, p):
     delta, omega = p
 
-    phi = 1 / np.tan(-delta / omega)
+    phi = np.arctan(-delta / omega)
     A = 1 / (2 * np.cos(phi))
 
     return np.exp(-delta * t) * (2 * A * np.cos(phi + omega * t))
