@@ -1,27 +1,28 @@
 import numpy as np
+import torch as nn
 """ Analytical functions to calculate the three different loss terms used in the PINN """
 
-# Data loss
+# Data loss (TENSORS)
 def data_loss(y, x, W1, W2, b1, b2):
     a = W1 * x + b1
-    y_net = sum(W2 * np.tanh(a)) + b2
+    y_net = sum(W2 * nn.tanh(a)) + b2
     return (y - y_net) ** 2
 
-# IC loss
+# IC loss (TENSORS)
 def IC_loss(W1, W2, b1, b2):
-    NN0 = (sum(W2 * np.tanh(b1)) + b2 - 1) ** 2
-    sech2 = (1 - np.tanh(b1) ** 2)
+    NN0 = (sum(W2 * nn.tanh(b1)) + b2 - 1) ** 2
+    sech2 = (1 - nn.tanh(b1) ** 2)
     dNNt0 = (sum(W2 * sech2 * W1)) ** 2
 
     return NN0 + dNNt0
 
-# physics loss
+# physics loss (TENSORS)
 def phys_loss(x, W1, W2, b1, b2, mu, m, k):
     a = W1 * x + b1
-    sech2 = (1 - np.tanh(a) ** 2)
-    dNNtt = sum(W2 * (-2 * np.tanh(a) * sech2) * W1**2)
+    sech2 = (1 - nn.tanh(a) ** 2)
+    dNNtt = sum(W2 * (-2 * nn.tanh(a) * sech2) * W1**2)
     dNNt = sum(W2 * sech2 * W1)
-    NN = sum(W2 * np.tanh(a)) + b2
+    NN = sum(W2 * nn.tanh(a)) + b2
 
     return (dNNtt + mu/m*dNNt + k/m*NN)**2
 
