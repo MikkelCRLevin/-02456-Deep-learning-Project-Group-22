@@ -8,14 +8,14 @@ def data_loss(y, x, W1, W2, b1, b2):
     return y - y_net
 
 # IC loss
-def IC_loss(y, W1, W2, b1, b2):
+def IC_loss(W1, W2, b1, b2):
     NN0 = (sum(W2 * np.tanh(b1)) + b2 - 1) ** 2
     sech2 = (1 - np.tanh(b1) ** 2)
     dNNt0 = (sum(W2 * sech2 * W1)) ** 2
 
     return NN0 + dNNt0
 
-def phys_loss(y, x, W1, W2, b1, b2, p):
+def phys_loss(x, W1, W2, b1, b2, p):
     mu, m, k = p
     a = W1 * x + b1
     sech2 = (1 - np.tanh(a) ** 2)
