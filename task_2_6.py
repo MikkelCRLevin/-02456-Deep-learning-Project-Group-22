@@ -77,12 +77,21 @@ for epoch in range(num_epochs):
     optimizer.zero_grad()
 
     output = net(t)
-    param_list = net.state_dict()        
+    param_list = list(net.parameters())
 
-    W_1 = param_list["W_1"].flatten()
-    W_2  = param_list["W_2"].flatten()
-    b_1  = param_list["b_1"].flatten()
-    b_2 = param_list["b_2"].flatten()
+    # Should fit the list from the NN
+    W_1 = param_list[0].flatten()
+    b_1  = param_list[1].flatten()
+    W_2  = param_list[2].flatten()
+    b_2 = param_list[3].flatten()
+
+    # Check that the sizes are correct
+    assert len(W_1) == num_l1
+    assert len(W_2) == num_l1
+    assert len(b_1) == num_l1
+    assert len(b_2) == output_size
+
+
     
     # compute gradients given loss
     loss_data_array = torch.zeros(data_points)
@@ -100,8 +109,8 @@ for epoch in range(num_epochs):
 
     # Boundary/IC loss (L_IC)
     loss_IC = IC_loss(W_1, W_2, b_1, b_2)
-    loss_data = nn.sum(loss_data_array)/data_points
-    loss_physics = nn.sum(loss_physics_array)/col_points
+    loss_data = torch.sum(loss_data_array)/data_points
+    loss_physics = torch.sum(loss_physics_array)/col_points
 
     # Total PINN loss (L)
     loss =  loss_data + lambda_IC * loss_IC + lambda_phys * loss_physics
