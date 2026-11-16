@@ -27,7 +27,7 @@ t = torch.from_numpy(t)
 # Define network
 # Hyperparameters
 output_size = 1
-num_l1 = 5
+num_l1 = 512
 input_size = 1
 
 # Define network
@@ -57,16 +57,21 @@ optimizer = optim.Adam(net.parameters(), lr=0.01) # Try with Adam
 # Build the training loop
 
 # setting hyperparameters and gettings epoch sizes
-num_epochs = 3000
+num_epochs = 150
 
 # setting up lists for handling loss/accuracy
 losses = []
+losses_phys = []
+losses_data = []
+losses_IC = []
+
 
 # Create weighting parameters
-lambda_IC, lambda_phys = 1, 1
+lambda_IC, lambda_phys = 0.1, 0.00000001
 
 data_points = len(t)
-col_points = data_points # No collocation points used yet
+col_points = 20
+t_col = torch.linspace(0, 1, steps=col_points)
 
 
 for epoch in range(num_epochs):
@@ -92,19 +97,17 @@ for epoch in range(num_epochs):
     assert len(b_2) == output_size
 
 
-    
     # compute gradients given loss
     loss_data_array = torch.zeros(data_points)
     loss_physics_array = torch.zeros(col_points)
     
     for i in range(data_points):
-        # This only makes sense, when data and physics loss are equal
-        assert len(loss_data_array) == len(loss_physics_array)
         # Data loss (L_d)
         loss_data_array[i] = data_loss(x[i], t[i], W_1, W_2, b_1, b_2)
         
+    for j in range(col_points):
         # Physics loss (no collocation points used yet. Only calculated in data points)
-        loss_physics_array[i] = phys_loss(t[i], W_1, W_2, b_1, b_2, mu, m, k)
+        loss_physics_array[j] = phys_loss(t_col[j], W_1, W_2, b_1, b_2, mu, m, k)
 
 
     # Boundary/IC loss (L_IC)
@@ -113,20 +116,26 @@ for epoch in range(num_epochs):
     loss_physics = torch.sum(loss_physics_array)/col_points
 
     # Total PINN loss (L)
-    loss =  loss_data + lambda_IC * loss_IC + lambda_phys * loss_physics
+    loss =  loss_data # + lambda_IC * loss_IC + lambda_phys * loss_physics
 
     loss.backward() # This uses autograd ( ?? )
     optimizer.step()
 
     losses.append(loss.data.numpy())
+    losses_phys.append(lambda_phys * loss_physics.data.numpy())
+    losses_data.append(loss_data.data.numpy())
+    losses_IC.append(lambda_IC * loss_IC.data.numpy())
     
     if epoch % 10 == 0:
         print(f"Epoch {epoch+1} : Train Loss {losses[-1]}")
 
 epoch = np.arange(1, num_epochs+1)
 plt.figure()
-plt.plot(epoch, losses, 'b')
-plt.legend(['Training loss'])
+plt.plot(epoch, losses, 'b', label = 'total')
+plt.plot(epoch, losses_phys, label = 'physics')
+plt.plot(epoch, losses_data, label = 'data')
+plt.plot(epoch, losses_IC, label = 'IC')
+plt.legend()
 plt.xlabel('Updates'), plt.ylabel('Loss')
 plt.show()
 
@@ -148,4 +157,4 @@ plt.xlabel('Time'), plt.ylabel('Mass displacement')
 plt.xticks(np.arange(0, 1, 0.1))
 plt.show()
 
-
+print(x_net.data.numpy())
