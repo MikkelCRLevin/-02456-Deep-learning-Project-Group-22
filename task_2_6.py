@@ -27,7 +27,7 @@ t = torch.from_numpy(t)
 # Define network
 # Hyperparameters
 output_size = 1
-num_l1 = 512
+num_l1 = 50
 input_size = 1
 
 # Define network
@@ -52,12 +52,12 @@ class Net(nn.Module):
 
 net = Net(input_size, num_l1, output_size)
 
-optimizer = optim.Adam(net.parameters(), lr=0.01) # Try with Adam
+optimizer = optim.Adam(net.parameters(), lr=0.1) # Try with Adam
 
 # Build the training loop
 
 # setting hyperparameters and gettings epoch sizes
-num_epochs = 1200
+num_epochs = 3000
 
 # setting up lists for handling loss/accuracy
 losses = []
@@ -67,16 +67,15 @@ losses_IC = []
 
 
 # Create weighting parameters
-lambda_IC, lambda_phys = 0.1, 0.000001
+lambda_IC, lambda_phys = 0.001, 1e-7
 
 data_points = len(t)
-col_points = 20
+col_points = 200
 t_col = torch.linspace(0, 1, steps=col_points)
 
-criterion = nn.MSELoss()
 
 for epoch in range(num_epochs):
-    # Forward -> Backprob (manual) -> Update params
+    # Forward -> Backprob -> Update params
     ## Train
     loss = 0
     net.train()
@@ -130,7 +129,7 @@ for epoch in range(num_epochs):
     losses_data.append(loss_data.data.numpy())
     losses_IC.append(lambda_IC * loss_IC.data.numpy())
     
-    if epoch % 10 == 0:
+    if epoch % 100 == 0:
         print(f"Epoch {epoch+1} : Train Loss {losses[-1]}")
 
 epoch = np.arange(1, num_epochs+1)
