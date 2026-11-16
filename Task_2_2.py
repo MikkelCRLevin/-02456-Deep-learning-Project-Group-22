@@ -14,8 +14,8 @@ torch.manual_seed(0)
 # Import training data from Task 2.1
 from Task_2_1 import t, x, p, closedHarmonicSolution
 
-x = x.reshape(-1,1).astype('float32')
-t = t.reshape(-1,1).astype('float32')
+x = x.reshape(-1, 1).astype("float32")
+t = t.reshape(-1, 1).astype("float32")
 x = torch.from_numpy(x)
 t = torch.from_numpy(t)
 
@@ -27,16 +27,21 @@ output_size = 1
 num_l1 = 512
 input_size = 1
 
+
 # Define network
 class Net(nn.Module):
 
     def __init__(self, num_features, num_hidden, num_output):
-        super(Net, self).__init__()  
+        super(Net, self).__init__()
         # input layer
-        self.W_1 = Parameter(init.kaiming_uniform_(torch.Tensor(num_hidden, num_features)))
+        self.W_1 = Parameter(
+            init.kaiming_uniform_(torch.Tensor(num_hidden, num_features))
+        )
         self.b_1 = Parameter(init.constant_(torch.Tensor(num_hidden), 0))
         # hidden layer
-        self.W_2 = Parameter(init.kaiming_uniform_(torch.Tensor(num_output, num_hidden)))
+        self.W_2 = Parameter(
+            init.kaiming_uniform_(torch.Tensor(num_output, num_hidden))
+        )
         self.b_2 = Parameter(init.constant_(torch.Tensor(num_output), 0))
         # define activation function in constructor
         self.activation = torch.nn.Tanh()
@@ -47,9 +52,10 @@ class Net(nn.Module):
         x = F.linear(x, self.W_2, self.b_2)
         return x
 
+
 net = Net(input_size, num_l1, output_size)
 
-optimizer = optim.Adam(net.parameters(), lr=0.01) # Try with Adam
+optimizer = optim.Adam(net.parameters(), lr=0.01)  # Try with Adam
 criterion = nn.MSELoss()
 
 # Build the training loop
@@ -71,22 +77,22 @@ for epoch in range(num_epochs):
     optimizer.zero_grad()
 
     output = net(t)
-    
+
     # compute gradients given loss
     loss = criterion(output, x)
     loss.backward()
     optimizer.step()
 
     losses.append(loss.data.numpy())
-    
+
     if epoch % 10 == 0:
         print(f"Epoch {epoch+1} : Train Loss {losses[-1]}")
 
-epoch = np.arange(1, num_epochs+1)
+epoch = np.arange(1, num_epochs + 1)
 plt.figure()
-plt.plot(epoch, losses, 'b')
-plt.legend(['Training loss'])
-plt.xlabel('Updates'), plt.ylabel('Loss')
+plt.plot(epoch, losses, "b")
+plt.legend(["Training loss"])
+plt.xlabel("Updates"), plt.ylabel("Loss")
 plt.show()
 
 
@@ -94,17 +100,15 @@ plt.show()
 net.eval()
 t0 = 0
 t_end = 1
-t_smooth = np.linspace(t0, t_end, 1000).reshape(-1,1).astype('float32')
+t_smooth = np.linspace(t0, t_end, 1000).reshape(-1, 1).astype("float32")
 t_smooth_t = torch.from_numpy(t_smooth)
 x_net = net(t_smooth_t)
 x_true = closedHarmonicSolution(t_smooth, p)
 
 plt.figure()
-plt.plot(t_smooth, x_true, label = 'True solution')
-plt.plot(t_smooth, x_net.data.numpy(), label = 'FNN solution')
+plt.plot(t_smooth, x_true, label="True solution")
+plt.plot(t_smooth, x_net.data.numpy(), label="FNN solution")
 plt.legend()
-plt.xlabel('Time'), plt.ylabel('Mass displacement')
+plt.xlabel("Time"), plt.ylabel("Mass displacement")
 plt.xticks(np.arange(0, 1, 0.1))
 plt.show()
-
-
