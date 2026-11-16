@@ -143,7 +143,7 @@ def dL_datadb2(t, y, W1, W2, b1, b2):
     return -2 * ((y - sum(W2 * np.tanh(a)) + b2))
 
 
-def dL_Physdb2(t, y, W1, W2, b1, b2):
+def dL_Physdb2(t, y, W1, W2, b1, b2, p):
     m, mu, k = p
     a = W1 * t + b1
     return 2 * (
