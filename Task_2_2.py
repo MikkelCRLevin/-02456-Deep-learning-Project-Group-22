@@ -59,9 +59,6 @@ optimizer = optim.Adam(net.parameters(), lr=0.01)  # Try with Adam
 criterion = nn.MSELoss()
 
 # Build the training loop
-# we could have done this ourselves,
-# but we should be aware of sklearn and its tools
-from sklearn.metrics import accuracy_score
 
 # setting hyperparameters and gettings epoch sizes
 num_epochs = 3000
