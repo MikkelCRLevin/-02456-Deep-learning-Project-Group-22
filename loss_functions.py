@@ -1,17 +1,17 @@
 import numpy as np
-import torch as nn
+import torch
 """ Analytical functions to calculate the three different loss terms used in the PINN """
 
 # Data loss (TENSORS)
 def data_loss(y, x, W1, W2, b1, b2):
     a = W1 * x + b1
-    y_net = sum(W2 * nn.tanh(a)) + b2
+    y_net = sum(W2 * torch.tanh(a)) + b2
     return (y - y_net) ** 2
 
 # IC loss (TENSORS)
 def IC_loss(W1, W2, b1, b2):
-    NN0 = (sum(W2 * nn.tanh(b1)) + b2 - 1) ** 2
-    sech2 = (1 - nn.tanh(b1) ** 2)
+    NN0 = (sum(W2 * torch.tanh(b1)) + b2 - 1) ** 2
+    sech2 = (1 - torch.tanh(b1) ** 2)
     dNNt0 = (sum(W2 * sech2 * W1)) ** 2
 
     return NN0 + dNNt0
@@ -19,10 +19,10 @@ def IC_loss(W1, W2, b1, b2):
 # physics loss (TENSORS)
 def phys_loss(x, W1, W2, b1, b2, mu, m, k):
     a = W1 * x + b1
-    sech2 = (1 - nn.tanh(a) ** 2)
-    dNNtt = sum(W2 * (-2 * nn.tanh(a) * sech2) * W1**2)
+    sech2 = (1 - torch.tanh(a) ** 2)
+    dNNtt = sum(W2 * (-2 * torch.tanh(a) * sech2) * W1**2)
     dNNt = sum(W2 * sech2 * W1)
-    NN = sum(W2 * nn.tanh(a)) + b2
+    NN = sum(W2 * torch.tanh(a)) + b2
 
     return (dNNtt + mu/m*dNNt + k/m*NN)**2
 
@@ -88,24 +88,24 @@ def dL_physdW2_analytic(t, W1, W2, b1, b2, mu, k):
 
 
 
-# List of points (given as t-values) 
-t_list = np.random.randint(N, size=runs)
-W1phys = np.zeros(N)
-W2phys = np.zeros(N)
-B1phys = np.zeros(N)
-B2phys = 0
-for i in range(runs):
-    t = t_list[i]
-    W1 = W1_list[:, i]
-    W2 = W2_list[:, i]
-    b1 = b1_list[:, i]
-    b2 = b2_list[i]
+# # List of points (given as t-values) 
+# t_list = np.random.randint(N, size=runs)
+# W1phys = np.zeros(N)
+# W2phys = np.zeros(N)
+# B1phys = np.zeros(N)
+# B2phys = 0
+# for i in range(runs):
+#     t = t_list[i]
+#     W1 = W1_list[:, i]
+#     W2 = W2_list[:, i]
+#     b1 = b1_list[:, i]
+#     b2 = b2_list[i]
 
-    W1phys += dL_physdW1_analytic(t, W1, W2, b1, b2, mu, k)
-    W2phys += dL_physdW2_analytic(t, W1, W2, b1, b2, mu, k)
-    B1phys += dL_physdb1_analytic(t, W1, W2, b1, b2, mu, k)
-    B2phys += dL_physdb2_analytic(t, W1, W2, b1, b2, mu, k)
+#     W1phys += dL_physdW1_analytic(t, W1, W2, b1, b2, mu, k)
+#     W2phys += dL_physdW2_analytic(t, W1, W2, b1, b2, mu, k)
+#     B1phys += dL_physdb1_analytic(t, W1, W2, b1, b2, mu, k)
+#     B2phys += dL_physdb2_analytic(t, W1, W2, b1, b2, mu, k)
 
 
-dphys_dw1, dphys_dw2, dphys_db1, dphys_db2 = 1sum(W1phys)/runs, sum(W2phys)/runs, sum(B1phys)/runs, B2phys/runs
+# dphys_dw1, dphys_dw2, dphys_db1, dphys_db2 = 1sum(W1phys)/runs, sum(W2phys)/runs, sum(B1phys)/runs, B2phys/runs
 
