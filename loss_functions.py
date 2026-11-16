@@ -16,9 +16,9 @@ def IC_loss(W1, W2, b1, b2):
 
     return NN0 + dNNt0
 
-def phys_loss(x, W1, W2, b1, b2, p):
+# physics loss
+def phys_loss(x, W1, W2, b1, b2, mu, m, k):
     n = len(x)
-    mu, m, k = p
     a = W1 * x + b1
     sech2 = (1 - np.tanh(a) ** 2)
     dNNtt = sum(W2 * (-2 * np.tanh(a) * sech2) * W1**2)
@@ -26,8 +26,6 @@ def phys_loss(x, W1, W2, b1, b2, p):
     NN = sum(W2 * np.tanh(a)) + b2
 
     return np.sum((dNNtt + mu/m*dNNt + k/m*NN)**2)/n
-
-
 
 
 # ANALYTICAL DERIVATIVE PHYSICS LOSS
