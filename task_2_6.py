@@ -57,7 +57,7 @@ optimizer = optim.Adam(net.parameters(), lr=0.01) # Try with Adam
 # Build the training loop
 
 # setting hyperparameters and gettings epoch sizes
-num_epochs = 150
+num_epochs = 1200
 
 # setting up lists for handling loss/accuracy
 losses = []
@@ -67,12 +67,13 @@ losses_IC = []
 
 
 # Create weighting parameters
-lambda_IC, lambda_phys = 0.1, 0.00000001
+lambda_IC, lambda_phys = 0.1, 0.000001
 
 data_points = len(t)
 col_points = 20
 t_col = torch.linspace(0, 1, steps=col_points)
 
+criterion = nn.MSELoss()
 
 for epoch in range(num_epochs):
     # Forward -> Backprob (manual) -> Update params
@@ -82,6 +83,7 @@ for epoch in range(num_epochs):
     optimizer.zero_grad()
 
     output = net(t)
+
     param_list = list(net.parameters())
 
     # Should fit the list from the NN
@@ -116,9 +118,11 @@ for epoch in range(num_epochs):
     loss_physics = torch.sum(loss_physics_array)/col_points
 
     # Total PINN loss (L)
-    loss =  loss_data # + lambda_IC * loss_IC + lambda_phys * loss_physics
+    loss =  loss_data + lambda_IC * loss_IC + lambda_phys * loss_physics
 
-    loss.backward() # This uses autograd ( ?? )
+    # loss = criterion(output, x)
+
+    loss.backward()
     optimizer.step()
 
     losses.append(loss.data.numpy())
@@ -157,4 +161,3 @@ plt.xlabel('Time'), plt.ylabel('Mass displacement')
 plt.xticks(np.arange(0, 1, 0.1))
 plt.show()
 
-print(x_net.data.numpy())
