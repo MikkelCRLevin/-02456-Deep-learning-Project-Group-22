@@ -36,8 +36,6 @@ t = t.reshape(-1, 1).astype("float32")
 x = torch.from_numpy(x)
 t = torch.from_numpy(t)
 
-P = [m, mu, k]
-
 """ Define simple NN with one hidden layer and tanh activation """
 # code from notebook in week 3 is used (3.4 FFN MNIST.ipynb) to define the NN and build the traning loop (negleting the batches)
 # Define network
@@ -45,6 +43,8 @@ P = [m, mu, k]
 output_size = 1
 num_l1 = 50
 input_size = 1
+
+P = [m, mu, k]
 
 
 # Define network
@@ -74,7 +74,7 @@ class Net(nn.Module):
 
 net = Net(input_size, num_l1, output_size)
 
-optimizer = optim.Adam(net.parameters(), lr=0.01)  # Try with Adam
+optimizer = optim.Adam(net.parameters(), lr=0.1)  # Try with Adam
 
 # Build the training loop
 
@@ -89,10 +89,10 @@ losses_IC = []
 
 
 # Create weighting parameters
-lambda_IC, lambda_phys = 0.01, 0.00001
+lambda_IC, lambda_phys = 0.001, 1e-7
 
 data_points = len(t)
-col_points = 50
+col_points = 200
 t_col = torch.linspace(0, 1, steps=col_points)
 
 
