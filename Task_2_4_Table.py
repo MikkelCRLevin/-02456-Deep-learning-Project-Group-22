@@ -29,6 +29,44 @@ def dL_PhysdW1(t, W1, W2, b1, b2, epsilon, n, p):
     return (L_plus - L_minus) / (2 * epsilon)
 
 
+# Using the finite difference method for dLdata / dW1n
+def dL_datadW1(t, y, W1, W2, b1, b2, epsilon, n):
+    W1_plus, W1_minus = np.copy(W1), np.copy(W1)
+    W1_plus[n] += epsilon
+    W1_minus[n] -= epsilon
+    a_plus, a_minus = W1_plus * t + b1, W1_minus * t + b1
+
+    L_plus = (y - sum(W2 * np.tanh(a_plus)) + b2) ** 2
+
+    L_minus = (y - sum(W2 * np.tanh(a_minus)) + b2) ** 2
+
+    return (L_plus - L_minus) / (2 * epsilon)
+
+
+# Using the finite difference method for dLIC / dW1n
+def dL_ICdW1(t, y, W1, W2, b1, b2, epsilon, n):
+    W1_plus, W1_minus = np.copy(W1), np.copy(W1)
+    W1_plus[n] += epsilon
+    W1_minus[n] -= epsilon
+
+    L_plus = (sum(W2 * np.tanh(b1)) + b2 - 1) ** 2 + (
+        sum(W2 * (1 - np.tanh(b1) ** 2) * W1_plus)
+    ) ** 2
+
+    L_minus = (sum(W2 * np.tanh(b1)) + b2 - 1) ** 2 + (
+        sum(W2 * (1 - np.tanh(b1) ** 2) * W1_minus)
+    ) ** 2
+
+    return (L_plus - L_minus) / (2 * epsilon)
+
+
+# Using the analytical derived derivative for dLdata / dW1n
+def dL_datadW1_analytic(t, y, W1, W2, b1, b2, n):
+    a = W1 * t + b1
+    aj = W1[n] * t + b1[n]
+    return -2 * (y - sum(W2 * np.tanh(a)) + b2) * W2[n] * (1 - np.tanh(aj) ** 2) * t
+
+
 # Using the analytical derived derivative for dLPhys / dW1n
 def dL_PhysdW1_analytic(t, W1, W2, b1, b2, n, p):
     m, mu, k = p
@@ -54,44 +92,6 @@ def dL_PhysdW1_analytic(t, W1, W2, b1, b2, n, p):
 
     total2 = term12 + term22 + term32
     return 2 * total1 * total2
-
-
-# Using the finite difference method for dLdata / dW1n
-def dL_datadW1(t, y, W1, W2, b1, b2, epsilon, n):
-    W1_plus, W1_minus = np.copy(W1), np.copy(W1)
-    W1_plus[n] += epsilon
-    W1_minus[n] -= epsilon
-    a_plus, a_minus = W1_plus * t + b1, W1_minus * t + b1
-
-    L_plus = (y - sum((W2 * np.tanh(a_plus) + b2))) ** 2
-
-    L_minus = (y - sum((W2 * np.tanh(a_minus) + b2))) ** 2
-
-    return (L_plus - L_minus) / (2 * epsilon)
-
-
-# Using the finite difference method for dLIC / dW1n
-def dL_ICdW1(t, y, W1, W2, b1, b2, epsilon, n):
-    W1_plus, W1_minus = np.copy(W1), np.copy(W1)
-    W1_plus[n] += epsilon
-    W1_minus[n] -= epsilon
-
-    L_plus = (sum(W2 * np.tanh(b1) + b2 - 1)) ** 2 + (
-        sum(W2 * (1 - np.tanh(b1) ** 2) * W1_plus)
-    ) ** 2
-
-    L_minus = (sum(W2 * np.tanh(b1) + b2 - 1)) ** 2 + (
-        sum(W2 * (1 - np.tanh(b1) ** 2) * W1_minus)
-    ) ** 2
-
-    return (L_plus - L_minus) / (2 * epsilon)
-
-
-# Using the analytical derived derivative for dLdata / dW1n
-def dL_datadW1_analytic(t, y, W1, W2, b1, b2, n):
-    a = W1 * t + b1
-    aj = W1[n] * t + b1[n]
-    return -2 * (y - sum((W2 * np.tanh(a) + b2))) * W2[n] * (1 - np.tanh(aj) ** 2) * t
 
 
 # Using the analytical derived derivative for dLIC / dW1n
