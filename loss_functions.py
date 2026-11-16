@@ -26,8 +26,24 @@ def phys_loss(x, W1, W2, b1, b2, mu, m, k):
     return (dNNtt + mu/m*dNNt + k/m*NN)**2
 
 
-# ANALYTICAL DERIVATIVE PHYSICS LOSS
-def dL_physdb2_analytic(t, W1, W2, b1, b2, mu, k, j):
+# ANALYTICAL DERIVATIVE
+def dL_physdb1_analytic(t, W1, W2, b1, b2, mu, k):
+    a = W1*t + b1
+
+    term1 = sum(W2*(-2*np.tanh(a)*(1-np.tanh(a)**2))*W1**2)
+    term2 = mu*sum(W2*(1-np.tanh(a)**2)*W1)
+    term3 = k*sum(W2*np.tanh(a)) + k*b2
+    total1 = term1 + term2 + term3
+
+    term12 = -2*W2*W1**2*((1-np.tanh(a)**2)**2 -2*np.tanh(a)**2*(1-np.tanh(a)**2))
+    term22 = mu*(W2*W1*(-2*(1-np.tanh(a)**2)*np.tanh(a)))
+    term32 = k*(W2*(1-np.tanh(a)**2))
+
+    total2 = term12 + term22 + term3
+    return 2*total1*total2
+
+# ANALYTICAL DERIVATIVE
+def dL_physdb2_analytic(t, W1, W2, b1, b2, mu, k):
     a = W1*t + b1
 
     term1 = sum(W2*(-2*np.tanh(a)*(1-np.tanh(a)**2))*W1**2)
@@ -38,38 +54,57 @@ def dL_physdb2_analytic(t, W1, W2, b1, b2, mu, k, j):
     return 2*total1*k
 
 # ANALYTICAL DERIVATIVE
-def dL_physdW1_analytic(t, W1, W2, b1, b2, mu, k, j):
-    a = W1*t + b1
+def dL_physdW1_analytic(t, W1, W2, b1, b2, mu, k):
+    a = W1 * t + b1
 
     term1 = sum(W2*(-2*np.tanh(a)*(1-np.tanh(a)**2))*W1**2)
     term2 = mu*sum(W2*(1-np.tanh(a)**2)*W1)
     term3 = k*sum(W2*np.tanh(a)) + k*b2
     total1 = term1 + term2 + term3
-    w1 = W1[j]
-    w2 = W2[j]
-    a = a[j]
-    term12 = -2*w2*w1**2*(1-np.tanh(a)**2)**2*t + 4*w2*w1**2*np.tanh(a)**2*(1-np.tanh(a)**2)*t - 4*w1*w2*np.tanh(a)*(1-np.tanh(a)**2)
-    term22 = mu*(-2*w2*w1*np.tanh(a)*(1-np.tanh(a)**2)*t+w2*(1-np.tanh(a)**2))
-    term32 = k*(w2*(1-np.tanh(a)**2)*t)
+
+    term12 = -2*W2*W1**2*(1-np.tanh(a)**2)**2*t + 4*W2*W1**2*np.tanh(a)**2*(1-np.tanh(a)**2)*t - 4*W1*W2*np.tanh(a)*(1-np.tanh(a)**2)
+    term22 = mu*(-2*W2*W1*np.tanh(a)*(1-np.tanh(a)**2)*t+W2*(1-np.tanh(a)**2))
+    term32 = k*(W2*(1-np.tanh(a)**2)*t)
 
     total2 = term12 + term22 + term32
     return 2*total1*total2
 
 
 # ANALYTICAL DERIVATIVE
-def dL_physdW2_analytic(t, W1, W2, b1, b2, mu, k, j):
+def dL_physdW2_analytic(t, W1, W2, b1, b2, mu, k):
     a = W1*t + b1
 
     term1 = sum(W2*(-2*np.tanh(a)*(1-np.tanh(a)**2))*W1**2)
     term2 = mu*sum(W2*(1-np.tanh(a)**2)*W1)
     term3 = k*sum((W2*np.tanh(a)))+ k*b2
     total1 = term1 + term2 + term3
-    w1 = W1[j]
-    a = a[j]
-    term12 = -2*w1**2*np.tanh(a)*(1-np.tanh(a)**2)
-    term22 = mu*((1-np.tanh(a)**2)*w1)
+    term12 = -2*W1**2*np.tanh(a)*(1-np.tanh(a)**2)
+    term22 = mu*((1-np.tanh(a)**2)*W1)
     term32 = k*np.tanh(a)
 
     total2 = term12 + term22 + term32
     return 2*total1*total2
+
+
+
+# List of points (given as t-values) 
+t_list = np.random.randint(N, size=runs)
+W1phys = np.zeros(N)
+W2phys = np.zeros(N)
+B1phys = np.zeros(N)
+B2phys = 0
+for i in range(runs):
+    t = t_list[i]
+    W1 = W1_list[:, i]
+    W2 = W2_list[:, i]
+    b1 = b1_list[:, i]
+    b2 = b2_list[i]
+
+    W1phys += dL_physdW1_analytic(t, W1, W2, b1, b2, mu, k)
+    W2phys += dL_physdW2_analytic(t, W1, W2, b1, b2, mu, k)
+    B1phys += dL_physdb1_analytic(t, W1, W2, b1, b2, mu, k)
+    B2phys += dL_physdb2_analytic(t, W1, W2, b1, b2, mu, k)
+
+
+dphys_dw1, dphys_dw2, dphys_db1, dphys_db2 = 1sum(W1phys)/runs, sum(W2phys)/runs, sum(B1phys)/runs, B2phys/runs
 
