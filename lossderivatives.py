@@ -6,7 +6,7 @@ import torch
 def dL_datadW1(t, y, W1, W2, b1, b2):
     a = W1 * t + b1
     return -2 * (
-        (y - torch.sum(W2 * torch.tanh(a)) + b2) * W2 * (1 - torch.tanh(a) ** 2) * t
+        (y - (torch.sum(W2 * torch.tanh(a)) + b2)) * W2 * (1 - torch.tanh(a) ** 2) * t
     )
 
 
@@ -48,7 +48,7 @@ def dL_ICdW1(W1, W2, b1):
 
 def dL_datadb1(t, y, W1, W2, b1, b2):
     a = W1 * t + b1
-    return -2 * (((y - sum(W2 * torch.tanh(a)) + b2)) * W2 * (1 - torch.tanh(a) ** 2))
+    return -2 * ((y - (sum(W2 * torch.tanh(a)) + b2)) * W2 * (1 - torch.tanh(a) ** 2))
 
 
 def dL_Physdb1(t, W1, W2, b1, b2, p):
@@ -64,23 +64,24 @@ def dL_Physdb1(t, W1, W2, b1, b2, p):
             + k / m * b2
         )
         * (
-            -2
-            * W2
-            * W1**2
-            * (
-                (1 - torch.tanh(a) ** 2) ** 2
-                - 2 * torch.tanh(a) ** 2 * (1 - torch.tanh(a) ** 2)
+            (
+                2
+                * W2
+                * W1**2
+                * (1 - torch.tanh(a) ** 2)
+                * (2 * torch.tanh(a) ** 2 - (1 - torch.tanh(a) ** 2))
             )
             + mu / m * W2 * W1 * (-2 * (1 - torch.tanh(a) ** 2) * torch.tanh(a))
-            + k / m * W2 * (1 - torch.tanh(a))
+            + k / m * W2 * (1 - torch.tanh(a) ** 2)
         )
     )
 
 
 def dL_ICdb1(W1, W2, b1, b2):
-    return 2 * (
-        (sum(W2 * torch.tanh(b1)) + b2 - 1) * W2 * (1 - torch.tanh(b1) ** 2)
-        - sum(W2 * (1 - torch.tanh(b1) ** 2) * W1)
+    return (
+        2 * (sum(W2 * torch.tanh(b1)) + b2 - 1) * W2 * (1 - torch.tanh(b1) ** 2)
+        - 4
+        * sum(W2 * (1 - torch.tanh(b1) ** 2) * W1)
         * W2
         * (1 - torch.tanh(b1) ** 2)
         * torch.tanh(b1)
@@ -93,7 +94,7 @@ def dL_ICdb1(W1, W2, b1, b2):
 
 def dL_datadW2(t, y, W1, W2, b1, b2):
     a = W1 * t + b1
-    return -2 * ((y - torch.sum(W2 * torch.tanh(a)) + b2) * torch.tanh(a))
+    return -2 * ((y - (torch.sum(W2 * torch.tanh(a)) + b2)) * torch.tanh(a))
 
 
 def dL_PhysdW2(t, W1, W2, b1, b2, p):
@@ -118,7 +119,7 @@ def dL_PhysdW2(t, W1, W2, b1, b2, p):
 
 def dL_ICdW2(W1, W2, b1, b2):
     return 2 * (
-        (torch.sum(W2 * torch.tanh(b1)) + b2 + 1) * torch.tanh(b1)
+        (torch.sum(W2 * torch.tanh(b1)) + b2 - 1) * torch.tanh(b1)
         + (
             torch.sum(W2 * (1 - torch.tanh(b1) ** 2) * W1)
             * (1 - torch.tanh(b1) ** 2)
@@ -132,7 +133,7 @@ def dL_ICdW2(W1, W2, b1, b2):
 
 def dL_datadb2(t, y, W1, W2, b1, b2):
     a = W1 * t + b1
-    return -2 * ((y - sum(W2 * torch.tanh(a)) + b2))
+    return -2 * ((y - (sum(W2 * torch.tanh(a)) + b2)))
 
 
 def dL_Physdb2(t, W1, W2, b1, b2, p):

@@ -211,15 +211,16 @@ for epoch in range(num_epochs):
         + lambda_IC * gradICb2
     )
 
+    # adding the gradients computed to the weights
     for name, parameter in net.named_parameters():
         if name == "W_1":
-            parameter.grad = gradW1.reshape((num_l1, 1))
+            parameter.grad = gradW1.detach().reshape((num_l1, 1))
         elif name == "W_2":
-            parameter.grad = gradW2.reshape((1, num_l1))
+            parameter.grad = gradW2.detach().reshape((1, num_l1))
         elif name == "b_1":
-            parameter.grad = gradb1
+            parameter.grad = gradb1.detach()
         elif name == "b_2":
-            parameter.grad = gradb2
+            parameter.grad = gradb2.detach()
         else:
             print("fail....")
 
