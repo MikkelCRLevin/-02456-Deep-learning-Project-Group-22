@@ -35,6 +35,9 @@ class Net(nn.Module):
 
 net = Net(input_size, num_l1, output_size)
 
+net_weak = Net(input_size, num_l1, output_size)
+
+
 # Hyperparameters
 lambda_IC, lambda_phys = 0.001, 1e-7
 col_points = 200
