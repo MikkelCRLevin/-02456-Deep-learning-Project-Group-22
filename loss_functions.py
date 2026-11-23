@@ -48,10 +48,18 @@ def data_loss_mod(y, x, W1, W2, b1, b2):
 # x: collocation time, shape (1,) for one point or (C,1) for a batch
 def phys_loss_mod(x, W1, W2, b1, b2, mu, m, k):
     a = W1 * x + b1
-    th = torch.tanh(a)
-    sech2 = 1 - th**2
-    dNNtt = 2*(W2 * (-2 * th * sech2) * W1**2).sum(-1)
-    dNNt = 2*x*(W2 * sech2 * W1).sum(-1)
-    NN = (W2 * th).sum(-1) + b2
-
-    return (dNNtt + mu / m * dNNt + k / m * NN) ** 2
+    y_net = (W2 * torch.tanh(a)).sum(-1) + b2
+    y_tilde = 1 + x**2*y_net
+    dNNt = torch.autograd.grad(
+            y_tilde,
+            x,
+            grad_outputs=torch.ones_like(y_tilde),
+            create_graph=True,
+        )[0]
+    dNNtt = torch.autograd.grad(
+            dNNt,
+            x,
+            grad_outputs=torch.ones_like(dNNt),
+            create_graph=True,
+        )[0]
+    return (dNNtt + mu / m * dNNt + k / m * y_tilde) ** 2
