@@ -383,9 +383,4 @@ plt.legend()
 plt.xlabel("Time"), plt.ylabel("Mass displacement")
 plt.xticks(np.arange(0, 1, 0.1))
 plt.show()
-<<<<<<< Updated upstream
-=======
-
 fig.savefig("task_2_5_result.pdf", bbox_inches="tight")
-
->>>>>>> Stashed changes
