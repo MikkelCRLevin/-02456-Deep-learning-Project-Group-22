@@ -261,5 +261,3 @@ plt.legend()
 plt.xlabel("Time"), plt.ylabel("Mass displacement")
 plt.xticks(np.arange(0, 1, 0.1))
 plt.show()
-
-print(x_net.data.numpy())

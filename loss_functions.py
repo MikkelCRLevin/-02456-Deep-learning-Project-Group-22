@@ -34,13 +34,14 @@ def phys_loss(x, W1, W2, b1, b2, mu, m, k):
 
     return (dNNtt + mu / m * dNNt + k / m * NN) ** 2
 
+
 # Data loss modified (TENSORS)
 # y: targets, shape () / (1,) for one point or (N,) for a batch
 # x: inputs (time), shape (1,) for one point or (N,1) for a batch
 def data_loss_mod(y, x, W1, W2, b1, b2):
     a = W1 * x + b1
     y_net = (W2 * torch.tanh(a)).sum(-1) + b2
-    y_net_tilde = 1 + x**2*y_net
+    y_net_tilde = 1 + x**2 * y_net
     return (y - y_net_tilde) ** 2
 
 
@@ -49,17 +50,75 @@ def data_loss_mod(y, x, W1, W2, b1, b2):
 def phys_loss_mod(x, W1, W2, b1, b2, mu, m, k):
     a = W1 * x + b1
     y_net = (W2 * torch.tanh(a)).sum(-1) + b2
-    y_tilde = 1 + x**2*y_net
+    y_tilde = 1 + x**2 * y_net
     dNNt = torch.autograd.grad(
-            y_tilde,
-            x,
-            grad_outputs=torch.ones_like(y_tilde),
-            create_graph=True,
-        )[0]
+        y_tilde,
+        x,
+        grad_outputs=torch.ones_like(y_tilde),
+        create_graph=True,
+    )[0]
     dNNtt = torch.autograd.grad(
-            dNNt,
-            x,
-            grad_outputs=torch.ones_like(dNNt),
-            create_graph=True,
-        )[0]
+        dNNt,
+        x,
+        grad_outputs=torch.ones_like(dNNt),
+        create_graph=True,
+    )[0]
+    return (dNNtt + mu / m * dNNt + k / m * y_tilde) ** 2
+
+
+# Data loss modified (TENSORS)
+# y: targets, shape () / (1,) for one point or (N,) for a batch
+# x: inputs (time, space), shape (1,) for one point or (N,1) for a batch
+def data_loss_mod_3(net, x, y):
+    x.flatten()
+    y_net = net(x)
+    y_net_tilde = x * (L - x) * y_net
+    return (y - y_net_tilde) ** 2
+
+
+# physics loss modified (TENSORS)
+# x: collocation time, shape (1,) for one point or (C,1) for a batch
+def phys_loss_mod_3(net, x, p):
+    L, alpha = p
+    y_net = net(x)
+    y_tilde = x * (L - x) * y_net
+    dNNx = torch.autograd.grad(
+        y_tilde,
+        x[:, 0],
+        grad_outputs=torch.ones_like(dNNt),
+        create_graph=True,
+    )[0]
+    dNNxx = torch.autograd.grad(
+        dNNx,
+        x[:, 0],
+        grad_outputs=torch.ones_like(dNNt),
+        create_graph=True,
+    )[0]
+    dNNt = torch.autograd.grad(
+        y_tilde,
+        x[:, 1],
+        grad_outputs=torch.ones_like(y_tilde),
+        create_graph=True,
+    )[0]
+    return (dNNt - alpha * dNNxx) ** 2
+
+
+# physics loss modified (TENSORS)
+# x: collocation time, shape (1,) for one point or (C,1) for a batch
+def IC_loss_mod_3(x, W1, W2, b1, b2, mu, m, k):
+    a = W1 * x + b1
+    y_net = (W2 * torch.tanh(a)).sum(-1) + b2
+    y_tilde = 1 + x**2 * y_net
+    dNNt = torch.autograd.grad(
+        y_tilde,
+        x,
+        grad_outputs=torch.ones_like(y_tilde),
+        create_graph=True,
+    )[0]
+    dNNtt = torch.autograd.grad(
+        dNNt,
+        x,
+        grad_outputs=torch.ones_like(dNNt),
+        create_graph=True,
+    )[0]
     return (dNNtt + mu / m * dNNt + k / m * y_tilde) ** 2
