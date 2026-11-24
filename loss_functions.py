@@ -66,6 +66,24 @@ def phys_loss_mod(x, W1, W2, b1, b2, mu, m, k):
     return (dNNtt + mu / m * dNNt + k / m * y_tilde) ** 2
 
 
+# Vectorised versions of data_loss_mod / phys_loss_mod (all points in one call, for MPS).
+# data: y (N,) targets, x (N,1) times -> per-point squared errors (N,)
+def data_loss_mod_vec(y, x, W1, W2, b1, b2):
+    y_net = (W2 * torch.tanh(W1 * x + b1)).sum(-1) + b2
+    y_net_tilde = 1 + x.squeeze(-1) ** 2 * y_net
+    return (y - y_net_tilde) ** 2
+
+
+# physics: x (C,1) collocation times with requires_grad=True -> per-point squared residuals (C,)
+# Each point only depends on its own time, so grad of the SUM gives the per-point derivative.
+def phys_loss_mod_vec(x, W1, W2, b1, b2, mu, m, k):
+    y_net = (W2 * torch.tanh(W1 * x + b1)).sum(-1) + b2
+    y_tilde = 1 + x.squeeze(-1) ** 2 * y_net
+    dNNt = torch.autograd.grad(y_tilde.sum(), x, create_graph=True)[0]
+    dNNtt = torch.autograd.grad(dNNt.sum(), x, create_graph=True)[0]
+    return (dNNtt.squeeze(-1) + mu / m * dNNt.squeeze(-1) + k / m * y_tilde) ** 2
+
+
 # Data loss modified (TENSORS)
 # y: targets, shape () / (1,) for one point or (N,) for a batch
 # x: inputs (time, space), shape (1,) for one point or (N,1) for a batch
