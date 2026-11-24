@@ -4,6 +4,17 @@ from torch.nn.parameter import Parameter
 import torch.nn.init as init
 import torch.nn.functional as F
 
+# Device switch: True -> Apple GPU (Metal / MPS), False -> CPU
+USE_MPS = False
+if USE_MPS:
+    assert torch.backends.mps.is_available(), "MPS is not available on this machine"
+device = torch.device("mps" if USE_MPS else "cpu")
+
+
+def sync():
+    if device.type == "mps":
+        torch.mps.synchronize()
+
 
 """ Define simple NN with one hidden layer and tanh activation """
 # code from notebook in week 3 is used (3.4 FFN MNIST.ipynb) to define the NN and build the traning loop (negleting the batches)
@@ -33,9 +44,9 @@ class Net(nn.Module):
         x = F.linear(x, self.W_2, self.b_2)
         return x
 
-net = Net(input_size, num_l1, output_size)
+net = Net(input_size, num_l1, output_size).to(device)
 
-net_weak = Net(input_size, num_l1, output_size)
+net_weak = Net(input_size, num_l1, output_size).to(device)
 
 
 # Hyperparameters

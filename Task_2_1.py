@@ -34,11 +34,9 @@ x = closedHarmonicSolution(t, p)
 ttrue = np.linspace(t_ini, t_end, 1000)
 xtrue = closedHarmonicSolution(ttrue, p)
 
-print(x)
-
 plt.plot(ttrue, xtrue, label="True solution")
 plt.plot(t, x, "o", label="Training points")
 plt.xlabel("Time")
 plt.ylabel("Mass displacement")
 plt.legend()
-plt.show()
+# plt.show()
