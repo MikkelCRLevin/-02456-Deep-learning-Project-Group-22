@@ -39,8 +39,7 @@ c = ax.pcolormesh(
     u,
     cmap="RdBu",
 )
-ax.set_title("1D heat equation")
-# set the limits of the plot to the limits of the data
+
 ax.axis([t.min(), t.max(), x.min(), x.max()])
 
 cbar = plt.colorbar(c, ax=ax)
@@ -48,8 +47,8 @@ cbar.set_label(
     "u(x,t) (Temperature)",
     loc="center",
 )
-ax.set_xlabel("t (Time)")
-ax.set_ylabel("x (Length)")
+plt.xlabel('Time')
+plt.ylabel('Length')
 plt.show()
 
-fig.savefig("Heatmap1DHeatequation.pdf", bbox_inches="tight")
+fig.savefig("Plots/Heatmap1DHeatequation.pdf", bbox_inches="tight")

@@ -30,7 +30,7 @@ x = torch.from_numpy(x.reshape(-1, 1).astype('float32')).to(mps_device)   # (N,1
 t = torch.from_numpy(t.reshape(-1, 1).astype('float32')).to(mps_device)   # (N,1)
 
 SHOW_PLOTS = False 
-os.makedirs("plots", exist_ok=True)
+os.makedirs("Plots", exist_ok=True)
 
 """ Define simple NN with one hidden layer and tanh activation """
 output_size = 1
@@ -123,7 +123,7 @@ for lambda_IC in lambda_IC_list:
                 if SHOW_PLOTS:
                     plt.show()
                 else:
-                    plt.savefig(f"plots/run{run:03d}_loss.png", dpi=100)
+                    plt.savefig(f"Plots/run{run:03d}_loss.png", dpi=100)
                     plt.close()
 
                 # Evaluate
@@ -142,7 +142,7 @@ for lambda_IC in lambda_IC_list:
                 if SHOW_PLOTS:
                     plt.show()
                 else:
-                    plt.savefig(f"plots/run{run:03d}_solution.png", dpi=100)
+                    plt.savefig(f"Plots/run{run:03d}_solution.png", dpi=100)
                     plt.close()
 
                 run += 1

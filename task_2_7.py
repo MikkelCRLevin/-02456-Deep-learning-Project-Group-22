@@ -98,7 +98,7 @@ plt.legend()
 plt.xlabel('Updates'), plt.ylabel('Loss')
 plt.show()
 
-fig.savefig("task_2_7_losses.pdf", bbox_inches="tight")
+fig.savefig("Plots/task_2_7_losses.pdf", bbox_inches="tight")
 
 
 # Evaluate on training data
@@ -118,4 +118,4 @@ plt.xlabel('Time'), plt.ylabel('Mass displacement')
 plt.xticks(np.arange(0, 1, 0.1))
 plt.show()
 
-fig.savefig("task_2_7_result.pdf", bbox_inches="tight")
+fig.savefig("Plots/task_2_7_result.pdf", bbox_inches="tight")
