@@ -22,7 +22,7 @@ def mu(x,t, alpha, L):
 
 L=10    
 T = 20
-res = 10
+res = 20
 alpha = 1
 n_traj=5
 
@@ -34,12 +34,12 @@ num_features = 2
 num_output = 1
 
 ## Hyper parameters
-lambda_IC, lambda_phys = 0.001, 1e-7
-col_points = 1000
+lambda_IC, lambda_phys = 10e-1, 10e-6
+col_points = 50
 
-lr = lr = 0.001
+lr = 0.01
 
-num_epochs= 3000
+num_epochs= 1500
 
 L= 10
 T = 20
@@ -114,8 +114,8 @@ class Net(nn.Module):
     def __init__(self):
         super(Net, self).__init__()
 
-        hid_num = 20
-        num_hidden_layers = 4
+        hid_num = 512
+        num_hidden_layers = 10
 
         self.W = nn.ParameterList()
         self.b = nn.ParameterList()
@@ -219,28 +219,30 @@ def mu(x,t, alpha, L):
     return np.sin((np.pi * x)/L)*np.exp(-alpha*(np.pi/L)**2*t)
 
 # Evaluation points
-tvals = np.linspace(0, T, 200).astype("float32")
-xvals = np.linspace(0, L/2, 5).astype("float32")
-
-
-# smoother axis
 tvals2 = np.linspace(0, T, 1000).astype('float32')
+xvals = np.linspace(0, L/2, 5).astype('float32')
 
-# which start
-x0 = 2.5
+fig = plt.figure(figsize=(12, 6))
 
-res = np.vstack((np.repeat(x0, len(tvals2)), tvals2)).T
-res = torch.from_numpy(res).float()
+for x0 in xvals:
+    res = np.vstack((np.repeat(x0, len(tvals2)), tvals2)).T
+    res = torch.from_numpy(res).float()
+    x_net = (res[:,0] * (L - res[:,0]) * net(res).T).detach().numpy().flatten()
+    x_true = mu(x0, tvals2, alpha, L)
 
-x_net = (res[:,0] * (L - res[:,0]) * net(res).T).detach().numpy().flatten()
-x_true = mu(x0, tvals2, alpha, L)
+    p1 = plt.plot(tvals2, x_true, label=f'x={x0:.2f}')
+    if x0==0:
+        plt.plot(tvals2, x_net, '--', linewidth = 4, color="purple")
+    else:
+        plt.plot(tvals2, x_net, '--', color=p1[0].get_color())
 
-fig = plt.figure()
-plt.plot(tvals2, x_true, label='True solution')
-plt.plot(tvals2, x_net, label='PINN solution')
-plt.legend()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.legend(fontsize=14)
+plt.xlabel('Time', fontsize=20)
+plt.ylabel('u(x,t) (Temperature)', fontsize=20)
+plt.scatter(X[:,1].detach().numpy(), Y.detach().numpy(), s=20, marker="*")
+plt.xticks(fontsize=15)
+plt.yticks(fontsize=15)
+plt.tight_layout()
 plt.show()
 
 #fig.savefig("res.pdf", bbox_inches="tight")
