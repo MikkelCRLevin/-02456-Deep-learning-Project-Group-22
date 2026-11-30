@@ -2,20 +2,18 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 import torch.optim as optim
-import torch.nn.init as init
 
 import numpy as np
 import matplotlib.pyplot as plt
 
-from torch.nn.parameter import Parameter
+# Import loss functions
+from loss_functions import IC_loss_mod_3, phys_loss_mod_3
+
 
 torch.manual_seed(0)
 
-# Import loss functions
-from loss_functions import data_loss, IC_loss, phys_loss
-import numpy as np
-import matplotlib.pyplot as plt
 
+# Closed form sol.
 def mu(x,t, alpha, L):
     return np.sin((np.pi * x)/L)*np.exp(-alpha*(np.pi/L)**2*t)
 
@@ -47,39 +45,6 @@ alpha = 1
 
 # Parameters
 p = [L, alpha]
-
-# physics loss modified (TENSORS)
-# x: collocation time, shape (1,) for one point or (C,1) for a batch
-def phys_loss_mod_3(net, x, p):
-    L, alpha = p
-    y_tilde = (x[:,0]*(L-x[:,0])*net(x).T).T
-    dNNtx = torch.autograd.grad(
-        y_tilde,
-        x,
-        grad_outputs=torch.ones_like(y_tilde),
-        create_graph=True
-    )[0]
-    dNNx, dNNt = dNNtx[:, 0], dNNtx[:, 1]
-    dNNxx = torch.autograd.grad(
-        dNNx,
-        x,
-        grad_outputs=torch.ones_like(dNNx),
-        create_graph=True
-    )[0][:, 0]
-    return (dNNt - alpha * dNNxx) ** 2
-
-
-def data_loss_mod_3(y_tilde, y):
-    return (y - y_tilde) ** 2
-
-
-def IC_loss_mod_3(y_tilde, x, p):
-    L, alpha = p
-    idx = np.where(x[:, 1] == 0)  # Finding the initial conditions where t = 0
-    y_tilde0 = (y_tilde.T)[idx]
-    x0 = x[idx, 0].T
-    return (y_tilde0 - torch.sin(torch.pi * x0 / L)) ** 2
-
 
 
 # DATA GENERATION
@@ -146,16 +111,6 @@ net = Net()
 optimizer = optim.LBFGS(net.parameters(), lr=1)
 criterion = nn.MSELoss()
 
-# Build the training loop
-
-# setting up lists for handling loss/accuracy
-losses = []
-losses_phys = []
-losses_data = []
-losses_IC = []
-
-data_points = len(tvals)
-
 ### Add the closure function to calculate the gradient.
 closure_losses = []
 def closure():
@@ -183,6 +138,15 @@ def closure():
     loss.backward()
 
     return loss
+
+# Build the training loop
+# setting up lists for handling loss/accuracy
+losses = []
+losses_phys = []
+losses_data = []
+losses_IC = []
+
+data_points = len(tvals)
 
 for epoch in range(num_epochs):
     # Forward -> Backprob -> Update params
@@ -216,11 +180,6 @@ plt.show()
 
 # Evaluate on training data
 net.eval()
-
-
-# Closed form sol.
-def mu(x,t, alpha, L):
-    return np.sin((np.pi * x)/L)*np.exp(-alpha*(np.pi/L)**2*t)
 
 # Evaluation points
 tvals2 = np.linspace(0, T*2, 1000).astype('float32')
