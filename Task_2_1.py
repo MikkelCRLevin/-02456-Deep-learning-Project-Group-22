@@ -47,4 +47,4 @@ fig.set_figheight(5)
 plt.show()
 
 
-fig.savefig("dampedHarmonicOscillator.pdf", bbox_inches="tight")
+fig.savefig("Plots/dampedHarmonicOscillator.pdf", bbox_inches="tight")

@@ -116,4 +116,4 @@ fig.set_figwidth(12)
 fig.set_figheight(5)
 plt.show()
 
-fig.savefig("NN_2_2.pdf", bbox_inches="tight")
+fig.savefig("Plots/NN_2_2.pdf", bbox_inches="tight")
