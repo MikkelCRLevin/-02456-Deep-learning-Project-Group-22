@@ -203,14 +203,17 @@ print("rel. L2 error:", rel_l2_error(net))
 
 epoch = np.arange(1, num_epochs+1)
 fig = plt.figure()
+plt.legend(fontsize=14)
 plt.plot(epoch, losses, 'b', label = 'total')
 plt.plot(epoch, losses_phys, label = 'physics')
 plt.plot(epoch, losses_data, label = 'data')
 plt.plot(epoch, losses_IC, label = 'IC')
+plt.xticks(fontsize=15)
+plt.yticks(fontsize=15)
 fig.set_figwidth(12)
 fig.set_figheight(5)
 plt.legend()
-plt.xlabel('Updates'), plt.ylabel('Loss')
+plt.xlabel('Updates', fontsize=20), plt.ylabel('Loss', fontsize=20)
 plt.show()
 fig.savefig("Plots/LBFGSloss.pdf", bbox_inches="tight")
 
@@ -221,6 +224,8 @@ net.eval()
 tvals2 = np.linspace(0, T*2, 1000).astype('float32')
 xvals = np.linspace(0, L/2, 5).astype('float32')
 
+L_2 = 0
+
 fig = plt.figure()
 
 for x0 in xvals:
@@ -229,11 +234,15 @@ for x0 in xvals:
     x_net = (res[:,0] * (L - res[:,0]) * net(res).T).detach().cpu().numpy().flatten()
     x_true = mu(x0, tvals2, alpha, L)
 
+    L_2 += sum((x_net - x_true)**2/len(x_net))
+
     p1 = plt.plot(tvals2, x_true, label=f'x={x0:.2f}')
     if x0==0:
         plt.plot(tvals2, x_net, '--', linewidth = 4, color="purple")
     else:
         plt.plot(tvals2, x_net, '--', color=p1[0].get_color())
+
+print(L_2)
 
 plt.legend(fontsize=14)
 plt.xlabel('Time', fontsize=20)
