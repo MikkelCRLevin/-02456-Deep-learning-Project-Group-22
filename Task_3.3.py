@@ -34,12 +34,12 @@ num_features = 2
 num_output = 1
 
 ## Hyper parameters
-lambda_IC, lambda_phys = 10e-1, 10e-6
-col_points = 50
+lambda_IC, lambda_phys, lambda_data = 10e-3, 10e-2, 10e-2
+col_points = 200
 
-lr = 0.01
+lr = 0.001
 
-num_epochs= 1500
+num_epochs= 3000
 
 L= 10
 T = 20
@@ -59,14 +59,13 @@ def phys_loss_mod_3(net, x, p):
         grad_outputs=torch.ones_like(y_tilde),
         create_graph=True
     )[0]
-    dNNttxx = torch.autograd.grad(
-        dNNtx,
+    dNNx, dNNt = dNNtx[:, 0], dNNtx[:, 1]
+    dNNxx = torch.autograd.grad(
+        dNNx,
         x,
-        grad_outputs=torch.ones_like(dNNtx),
+        grad_outputs=torch.ones_like(dNNx),
         create_graph=True
-    )[0]
-    dNNt = dNNtx[:,1]
-    dNNxx = dNNttxx[:,0]
+    )[0][:, 0]
     return (dNNt - alpha * dNNxx) ** 2
 
 
@@ -101,21 +100,22 @@ X = torch.from_numpy(X).requires_grad_(True)
 
 # Collocation points
 t_col = torch.linspace(0, T+T, col_points)
-
-X_col= np.vstack((np.repeat(xvals[0], len(t_col)),t_col) ).T
-for i in range(1,len(xvals)):
-    X_col = np.concatenate((X_col, np.vstack((np.repeat(xvals[i], len(t_col)),t_col)).T), axis=0)
+x_col = torch.linspace(0, L, 50)
+X_col= np.vstack((np.repeat(x_col[0], len(t_col)),t_col) ).T
+for i in range(1,len(x_col)):
+    X_col = np.concatenate((X_col, np.vstack((np.repeat(x_col[i], len(t_col)),t_col)).T), axis=0)
 
 X_col = torch.from_numpy(X_col).requires_grad_(True)
 
 ## Network
+
 class Net(nn.Module):
 
     def __init__(self):
         super(Net, self).__init__()
 
         hid_num = 512
-        num_hidden_layers = 10
+        num_hidden_layers = 1
 
         self.W = nn.ParameterList()
         self.b = nn.ParameterList()
@@ -184,7 +184,7 @@ for epoch in range(num_epochs):
     loss_IC = torch.sum(loss_IC_array)/n_traj
 
     # Total PINN loss (L)
-    loss =  loss_data + lambda_IC * loss_IC + lambda_phys * loss_physics
+    loss =  lambda_data*loss_data + lambda_IC * loss_IC + lambda_phys * loss_physics
 
     # loss = criterion(output, x)
 
@@ -193,7 +193,7 @@ for epoch in range(num_epochs):
 
     losses.append(loss.data.numpy())
     losses_phys.append(lambda_phys * loss_physics.data.numpy())
-    losses_data.append(loss_data.data.numpy())
+    losses_data.append(lambda_data*loss_data.data.numpy())
     losses_IC.append(lambda_IC * loss_IC.data.numpy())
     
     if epoch % 100 == 0:
