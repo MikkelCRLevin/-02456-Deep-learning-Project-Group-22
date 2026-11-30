@@ -170,7 +170,7 @@ def train(lambda_IC, lambda_phys, hid_num, line_search_fn):
         if epoch % 10 == 0:
             print(f"  epoch {epoch+1} : train loss {losses[-1]}", flush=True)
 
-    return net, losses_phys, losses_data, losses_IC
+    return net, losses_phys, losses_data, losses_IC, losses
 
 
 def rel_l2_error(net):
@@ -183,21 +183,36 @@ def rel_l2_error(net):
     true = mu(xg.ravel(), tg.ravel(), alpha, L)
     return np.linalg.norm(pred - true) / np.linalg.norm(true)
 
+import os
+model_path = "task_3_3_lbfgs_model.pt"
+ckpt = torch.load(model_path, map_location=device) if os.path.exists(model_path) else None
 
-net, losses_phys, losses_data, losses_IC = train(**best_cfg)
+if ckpt is not None and ckpt["cfg"] == best_cfg and ckpt["num_epochs"] == num_epochs:
+    net = Net(best_cfg["hid_num"]).to(device)
+    net.load_state_dict(ckpt["state_dict"])
+    losses_phys, losses_data, losses_IC, losses = ckpt["losses_phys"], ckpt["losses_data"], ckpt["losses_IC"], ckpt["losses"]
+    print("Loaded trained model from", model_path)
+else:
+    net, losses_phys, losses_data, losses_IC, losses = train(**best_cfg)
+    torch.save({"state_dict": net.state_dict(), "cfg": best_cfg, "num_epochs": num_epochs,
+                "losses_phys": losses_phys, "losses_data": losses_data,
+                "losses_IC": losses_IC, "losses": losses}, model_path)
+    print("Saved trained model to", model_path)
 print("rel. L2 error:", rel_l2_error(net))
 
 
 epoch = np.arange(1, num_epochs+1)
-plt.figure()
-#plt.plot(epoch, losses, 'b', label = 'total')
+fig = plt.figure()
+plt.plot(epoch, losses, 'b', label = 'total')
 plt.plot(epoch, losses_phys, label = 'physics')
 plt.plot(epoch, losses_data, label = 'data')
 plt.plot(epoch, losses_IC, label = 'IC')
+fig.set_figwidth(12)
+fig.set_figheight(5)
 plt.legend()
 plt.xlabel('Updates'), plt.ylabel('Loss')
 plt.show()
-
+fig.savefig("Plots/LBFGSloss.pdf", bbox_inches="tight")
 
 # Evaluate on training data
 net.eval()
@@ -206,7 +221,7 @@ net.eval()
 tvals2 = np.linspace(0, T*2, 1000).astype('float32')
 xvals = np.linspace(0, L/2, 5).astype('float32')
 
-fig = plt.figure(figsize=(12, 6))
+fig = plt.figure()
 
 for x0 in xvals:
     res = np.vstack((np.repeat(x0, len(tvals2)), tvals2)).T
@@ -227,6 +242,8 @@ plt.scatter(X[:,1].detach().cpu().numpy(), Y.detach().cpu().numpy(), s=20, marke
 plt.xticks(fontsize=15)
 plt.yticks(fontsize=15)
 plt.tight_layout()
+fig.set_figwidth(12)
+fig.set_figheight(5)
 plt.show()
 
-#fig.savefig("res.pdf", bbox_inches="tight")
+fig.savefig("Plots/LBFGSres.pdf", bbox_inches="tight")
