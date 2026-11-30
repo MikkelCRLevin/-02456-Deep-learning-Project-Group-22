@@ -153,6 +153,7 @@ def train(lambda_IC, lambda_phys, hid_num, line_search_fn):
     losses_phys = []
     losses_data = []
     losses_IC = []
+    losses_L2 = []
 
     for epoch in range(num_epochs):
         # Forward -> Backprob -> Update params
@@ -166,11 +167,12 @@ def train(lambda_IC, lambda_phys, hid_num, line_search_fn):
         losses_phys.append(lambda_phys * all_losses["physics"])
         losses_data.append(lambda_data * all_losses["data"])
         losses_IC.append(lambda_IC * all_losses["IC"])
+        losses_L2.append(rel_l2_error(net))   # rel. L2 error vs closed form
 
         if epoch % 10 == 0:
             print(f"  epoch {epoch+1} : train loss {losses[-1]}", flush=True)
 
-    return net, losses_phys, losses_data, losses_IC, losses
+    return net, losses_phys, losses_data, losses_IC, losses, losses_L2
 
 
 def rel_l2_error(net):
@@ -181,22 +183,22 @@ def rel_l2_error(net):
     with torch.no_grad():
         pred = (grid_pts[:,0] * (L - grid_pts[:,0]) * net(grid_pts).T).flatten().cpu().numpy()
     true = mu(xg.ravel(), tg.ravel(), alpha, L)
-    return np.linalg.norm(pred - true) / np.linalg.norm(true)
+    return float(np.linalg.norm(pred - true) / np.linalg.norm(true))
 
 import os
 model_path = "task_3_3_lbfgs_model.pt"
-ckpt = torch.load(model_path, map_location=device) if os.path.exists(model_path) else None
+ckpt = torch.load(model_path, map_location=device, weights_only=False) if os.path.exists(model_path) else None
 
-if ckpt is not None and ckpt["cfg"] == best_cfg and ckpt["num_epochs"] == num_epochs:
+if ckpt is not None and "losses_L2" in ckpt and ckpt["cfg"] == best_cfg and ckpt["num_epochs"] == num_epochs:
     net = Net(best_cfg["hid_num"]).to(device)
     net.load_state_dict(ckpt["state_dict"])
-    losses_phys, losses_data, losses_IC, losses = ckpt["losses_phys"], ckpt["losses_data"], ckpt["losses_IC"], ckpt["losses"]
+    losses_phys, losses_data, losses_IC, losses, losses_L2 = ckpt["losses_phys"], ckpt["losses_data"], ckpt["losses_IC"], ckpt["losses"], ckpt["losses_L2"]
     print("Loaded trained model from", model_path)
 else:
-    net, losses_phys, losses_data, losses_IC, losses = train(**best_cfg)
+    net, losses_phys, losses_data, losses_IC, losses, losses_L2 = train(**best_cfg)
     torch.save({"state_dict": net.state_dict(), "cfg": best_cfg, "num_epochs": num_epochs,
                 "losses_phys": losses_phys, "losses_data": losses_data,
-                "losses_IC": losses_IC, "losses": losses}, model_path)
+                "losses_IC": losses_IC, "losses": losses, "losses_L2": losses_L2}, model_path)
     print("Saved trained model to", model_path)
 print("rel. L2 error:", rel_l2_error(net))
 
@@ -216,6 +218,33 @@ plt.legend()
 plt.xlabel('Updates', fontsize=20), plt.ylabel('Loss', fontsize=20)
 plt.show()
 fig.savefig("Plots/LBFGSloss.pdf", bbox_inches="tight")
+
+fig = plt.figure()
+plt.semilogy(epoch, losses_L2)
+fig.set_figwidth(12)
+fig.set_figheight(5)
+plt.xlabel('Updates'), plt.ylabel('Relative L2 error')
+plt.show()
+fig.savefig("Plots/LBFGSL2_epochs.pdf", bbox_inches="tight")
+
+# Relative L2 error vs closed form over time (norm over x in [0, L] at each t)
+net.eval()
+xg, tg = np.meshgrid(np.linspace(0, L, 21), np.linspace(0, T*2, 200), indexing="ij")
+pts = torch.from_numpy(np.stack((xg.ravel(), tg.ravel()), 1).astype("float32")).to(device)
+with torch.no_grad():
+    pred = (pts[:,0] * (L - pts[:,0]) * net(pts).T).flatten().cpu().numpy().reshape(xg.shape)
+true = mu(xg, tg, alpha, L)
+err_t = np.linalg.norm(pred - true, axis=0) / np.linalg.norm(true, axis=0)
+
+fig = plt.figure()
+plt.semilogy(tg[0], err_t)
+plt.axvline(T, color="k", linestyle=":", label="end of training data (t=T)")
+fig.set_figwidth(12)
+fig.set_figheight(5)
+plt.legend()
+plt.xlabel('Time'), plt.ylabel('Relative L2 error')
+plt.show()
+fig.savefig("Plots/LBFGSL2.pdf", bbox_inches="tight")
 
 # Evaluate on training data
 net.eval()
