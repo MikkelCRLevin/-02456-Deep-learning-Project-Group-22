@@ -22,9 +22,12 @@ def mu(x,t, alpha, L):
 
 L=10    
 T = 20
-res = 20
+res = 100
 alpha = 1
 n_traj=5
+
+col_points_t = 20
+col_points_x = 5
 
 
 """ Define simple NN and hyper parameters """
@@ -34,10 +37,9 @@ num_features = 2
 num_output = 1
 
 ## Hyper parameters
-lambda_IC, lambda_phys, lambda_data = 10e-3, 10e-2, 10e-2
-col_points = 200
+lambda_IC, lambda_phys, lambda_data = 0.01, 0.1, .1
 
-lr = 0.001
+lr = 0.01
 
 num_epochs= 3000
 
@@ -99,8 +101,8 @@ X = torch.from_numpy(X).requires_grad_(True)
 
 
 # Collocation points
-t_col = torch.linspace(0, T+T, col_points)
-x_col = torch.linspace(0, L, 50)
+t_col = torch.linspace(0, T+T, col_points_t)
+x_col = torch.linspace(0, L/2, col_points_x)
 X_col= np.vstack((np.repeat(x_col[0], len(t_col)),t_col) ).T
 for i in range(1,len(x_col)):
     X_col = np.concatenate((X_col, np.vstack((np.repeat(x_col[i], len(t_col)),t_col)).T), axis=0)
@@ -114,7 +116,7 @@ class Net(nn.Module):
     def __init__(self):
         super(Net, self).__init__()
 
-        hid_num = 512
+        hid_num = 128
         num_hidden_layers = 1
 
         self.W = nn.ParameterList()
@@ -179,7 +181,7 @@ for epoch in range(num_epochs):
     # Boundary/IC loss (L_IC)
    # loss_IC = IC_loss(output)
    # loss_data = torch.sum(loss_data_array)/data_points
-    loss_physics = torch.sum(loss_physics_array)/(col_points* n_traj)
+    loss_physics = torch.sum(loss_physics_array)/(col_points_t*col_points_x)
     loss_data = torch.sum(loss_data_array)/X.shape[0]
     loss_IC = torch.sum(loss_IC_array)/n_traj
 
@@ -219,7 +221,7 @@ def mu(x,t, alpha, L):
     return np.sin((np.pi * x)/L)*np.exp(-alpha*(np.pi/L)**2*t)
 
 # Evaluation points
-tvals2 = np.linspace(0, T, 1000).astype('float32')
+tvals2 = np.linspace(0, 2*T, 1000).astype('float32')
 xvals = np.linspace(0, L/2, 5).astype('float32')
 
 fig = plt.figure(figsize=(12, 6))
@@ -245,4 +247,4 @@ plt.yticks(fontsize=15)
 plt.tight_layout()
 plt.show()
 
-#fig.savefig("res.pdf", bbox_inches="tight")
+fig.savefig("reswphys.pdf", bbox_inches="tight")
