@@ -7,7 +7,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # Import loss functions
-from loss_functions import IC_loss_mod_3, phys_loss_mod_3
+from loss_functions import phys_loss_mod_3
+
+device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 
 
 torch.manual_seed(0)
@@ -32,12 +34,12 @@ num_features = 2
 num_output = 1
 
 ## Hyper parameters
-lambda_IC, lambda_phys, lambda_data = 1, 10e-5, 1
+lambda_data = 1
 col_points = 200
 
 lr = 0.001
 
-num_epochs = 300
+num_epochs = 200
 
 L= 10
 T = 20
@@ -54,13 +56,13 @@ mus = np.zeros((len(xvals), len(tvals))).astype("float32")
 for x0 in range(len(xvals)):
     mus[x0] = mu(xvals[x0], tvals, alpha, L)
 
-Y = torch.tensor(mus.flatten())
+Y = torch.tensor(mus.flatten()).to(device)
 
 X= np.vstack((np.repeat(xvals[0], len(tvals)),tvals) ).T
 for i in range(1,len(xvals)):
     X = np.concatenate((X, np.vstack((np.repeat(xvals[i], len(tvals)),tvals)).T), axis=0)
 
-X = torch.from_numpy(X).requires_grad_(True)
+X = torch.from_numpy(X).to(device).requires_grad_(True)
 
 
 # Collocation points
@@ -70,16 +72,15 @@ X_col= np.vstack((np.repeat(x_col[0], len(t_col)),t_col) ).T
 for i in range(1,len(x_col)):
     X_col = np.concatenate((X_col, np.vstack((np.repeat(x_col[i], len(t_col)),t_col)).T), axis=0)
 
-X_col = torch.from_numpy(X_col).requires_grad_(True)
+X_col = torch.from_numpy(X_col).to(device).requires_grad_(True)
 
 ## Network
 
 class Net(nn.Module):
 
-    def __init__(self):
+    def __init__(self, hid_num=128):
         super(Net, self).__init__()
 
-        hid_num = 512
         num_hidden_layers = 1
 
         self.W = nn.ParameterList()
@@ -106,66 +107,86 @@ class Net(nn.Module):
 
         return F.linear(x, self.W_out, self.b_out)
 
-net = Net()
+## Best hyper parameters from the search
+best_cfg = {"lambda_IC": 1, "lambda_phys": 0.001, "hid_num": 128, "line_search_fn": None}
 
-optimizer = optim.LBFGS(net.parameters(), lr=1)
-criterion = nn.MSELoss()
 
-### Add the closure function to calculate the gradient.
-closure_losses = []
-def closure():
-    optimizer.zero_grad()
-    
-    output = X[:,0]*(L-X[:,0])*net(X).T
+def train(lambda_IC, lambda_phys, hid_num, line_search_fn):
+    torch.manual_seed(0)
+    net = Net(hid_num).to(device)
 
-    loss_physics_array = phys_loss_mod_3(net, X_col, p)
-    loss_IC_array = IC_loss_mod_3(output, X, p)
+    optimizer = optim.LBFGS(net.parameters(), lr=1, line_search_fn=line_search_fn)
+    criterion = nn.MSELoss()
+    ic_mask = (X[:,1] == 0).detach()   # initial condition points (t = 0)
 
-    loss_physics = loss_physics_array.sum() / (col_points * n_traj)
-    loss_data = criterion(output.flatten(), Y)
-    loss_IC = loss_IC_array.sum() / n_traj
+    ### Add the closure function to calculate the gradient.
+    closure_losses = []
+    def closure():
+        optimizer.zero_grad()
 
-    # Total PINN loss (L)
-    loss =  lambda_data * loss_data + lambda_IC * loss_IC + lambda_phys * loss_physics
+        output = X[:,0]*(L-X[:,0])*net(X).T
 
-    closure_losses.append({
-        "total": loss.detach().item(),
-        "data": loss_data.detach().item(),
-        "IC": loss_IC.detach().item(),
-        "physics": loss_physics.detach().item(),
-    })
+        loss_physics_array = phys_loss_mod_3(net, X_col, p)
+        loss_IC_array = (output.flatten()[ic_mask] - torch.sin(torch.pi * X[ic_mask,0] / L))**2
 
-    loss.backward()
+        loss_physics = loss_physics_array.sum() / (col_points * n_traj)
+        loss_data = criterion(output.flatten(), Y)
+        loss_IC = loss_IC_array.sum() / n_traj
 
-    return loss
+        # Total PINN loss (L)
+        loss =  lambda_data * loss_data + lambda_IC * loss_IC + lambda_phys * loss_physics
 
-# Build the training loop
-# setting up lists for handling loss/accuracy
-losses = []
-losses_phys = []
-losses_data = []
-losses_IC = []
+        closure_losses.append({
+            "total": loss.detach().item(),
+            "data": loss_data.detach().item(),
+            "IC": loss_IC.detach().item(),
+            "physics": loss_physics.detach().item(),
+        })
 
-data_points = len(tvals)
+        loss.backward()
 
-for epoch in range(num_epochs):
-    # Forward -> Backprob -> Update params
-        ## Train
-        loss = 0
+        return loss
+
+    # Build the training loop
+    # setting up lists for handling loss/accuracy
+    losses = []
+    losses_phys = []
+    losses_data = []
+    losses_IC = []
+
+    for epoch in range(num_epochs):
+        # Forward -> Backprob -> Update params
         net.train()
-    
-        train_loss = optimizer.step(closure)
-    
+
+        optimizer.step(closure)
+
         # Only take the last records
         all_losses = closure_losses[-1]
         losses.append(all_losses["total"])
         losses_phys.append(lambda_phys * all_losses["physics"])
         losses_data.append(lambda_data * all_losses["data"])
         losses_IC.append(lambda_IC * all_losses["IC"])
-        
-        if epoch % 100 == 0:
-            print(f"Epoch {epoch+1} : Train Loss {losses[-1]}")
-    
+
+        if epoch % 10 == 0:
+            print(f"  epoch {epoch+1} : train loss {losses[-1]}", flush=True)
+
+    return net, losses_phys, losses_data, losses_IC
+
+
+def rel_l2_error(net):
+    # relative L2 error vs closed form on x in [0, L], t in [0, 2T]
+    net.eval()
+    xg, tg = np.meshgrid(np.linspace(0, L, 21), np.linspace(0, T*2, 200), indexing="ij")
+    grid_pts = torch.from_numpy(np.stack((xg.ravel(), tg.ravel()), 1).astype("float32")).to(device)
+    with torch.no_grad():
+        pred = (grid_pts[:,0] * (L - grid_pts[:,0]) * net(grid_pts).T).flatten().cpu().numpy()
+    true = mu(xg.ravel(), tg.ravel(), alpha, L)
+    return np.linalg.norm(pred - true) / np.linalg.norm(true)
+
+
+net, losses_phys, losses_data, losses_IC = train(**best_cfg)
+print("rel. L2 error:", rel_l2_error(net))
+
 
 epoch = np.arange(1, num_epochs+1)
 plt.figure()
@@ -189,8 +210,8 @@ fig = plt.figure(figsize=(12, 6))
 
 for x0 in xvals:
     res = np.vstack((np.repeat(x0, len(tvals2)), tvals2)).T
-    res = torch.from_numpy(res).float()
-    x_net = (res[:,0] * (L - res[:,0]) * net(res).T).detach().numpy().flatten()
+    res = torch.from_numpy(res).float().to(device)
+    x_net = (res[:,0] * (L - res[:,0]) * net(res).T).detach().cpu().numpy().flatten()
     x_true = mu(x0, tvals2, alpha, L)
 
     p1 = plt.plot(tvals2, x_true, label=f'x={x0:.2f}')
@@ -202,7 +223,7 @@ for x0 in xvals:
 plt.legend(fontsize=14)
 plt.xlabel('Time', fontsize=20)
 plt.ylabel('u(x,t) (Temperature)', fontsize=20)
-plt.scatter(X[:,1].detach().numpy(), Y.detach().numpy(), s=20, marker="*")
+plt.scatter(X[:,1].detach().cpu().numpy(), Y.detach().cpu().numpy(), s=20, marker="*")
 plt.xticks(fontsize=15)
 plt.yticks(fontsize=15)
 plt.tight_layout()
