@@ -47,8 +47,10 @@ cbar.set_label(
     "u(x,t) (Temperature)",
     loc="center",
 )
-plt.xlabel('Time')
-plt.ylabel('Length')
+plt.xlabel("Time")
+plt.ylabel("Length")
+fig.set_figwidth(10)
+fig.set_figheight(4)
 plt.show()
 
 fig.savefig("Plots/Heatmap1DHeatequation.pdf", bbox_inches="tight")

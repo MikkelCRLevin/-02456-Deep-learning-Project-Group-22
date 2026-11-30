@@ -86,10 +86,12 @@ for epoch in range(num_epochs):
         print(f"Epoch {epoch+1} : Train Loss {losses[-1]}")
 
 epoch = np.arange(1, num_epochs + 1)
-plt.figure()
+fig = plt.figure()
 plt.plot(epoch, losses, "b")
 plt.legend(["Training loss"])
 plt.xlabel("Updates"), plt.ylabel("Loss")
+fig.set_figwidth(10)
+fig.set_figheight(4)
 plt.show()
 
 
@@ -102,10 +104,12 @@ t_smooth_t = torch.from_numpy(t_smooth)
 x_net = net(t_smooth_t)
 x_true = closedHarmonicSolution(t_smooth, p)
 
-plt.figure()
+fig = plt.figure()
 plt.plot(t_smooth, x_true, label="True solution")
 plt.plot(t_smooth, x_net.data.numpy(), label="FNN solution")
 plt.legend()
 plt.xlabel("Time"), plt.ylabel("Mass displacement")
 plt.xticks(np.arange(0, 1, 0.1))
+fig.set_figwidth(10)
+fig.set_figheight(4)
 plt.show()
