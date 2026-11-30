@@ -22,8 +22,8 @@ f1 = plt.figure()
 for sp in range(len(xvals)):
     plt.plot(tvals, mus[sp, :])
 
-plt.xlabel("Time")
-plt.ylabel("u(x,t) (Temperature)")
+plt.xlabel("Time", size=16)
+plt.ylabel("u(x,t) (Temperature)", size=16)
 plt.legend(
     [
         f"x={xvals[0]}",
@@ -31,9 +31,12 @@ plt.legend(
         f"x={xvals[2]}",
         f"x={xvals[3]}",
         f"x={xvals[4]}",
-    ]
+    ],
+    fontsize=16,
 )
-f1.set_figwidth(10)
-f1.set_figheight(4)
+plt.yticks(size=16)
+plt.xticks(size=16)
+f1.set_figwidth(12)
+f1.set_figheight(5)
 plt.show()
 f1.savefig("Plots/3.1_five_trajectories.pdf", bbox_inches="tight")

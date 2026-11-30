@@ -43,14 +43,14 @@ c = ax.pcolormesh(
 ax.axis([t.min(), t.max(), x.min(), x.max()])
 
 cbar = plt.colorbar(c, ax=ax)
-cbar.set_label(
-    "u(x,t) (Temperature)",
-    loc="center",
-)
-plt.xlabel("Time")
-plt.ylabel("Length")
-fig.set_figwidth(10)
-fig.set_figheight(4)
+cbar.ax.tick_params(labelsize=16)
+cbar.set_label("u(x,t) (Temperature)", loc="center", fontsize=16)
+plt.xlabel("Time", size=16)
+plt.ylabel("Length", size=16)
+plt.yticks(size=16)
+plt.xticks(size=16)
+fig.set_figwidth(12)
+fig.set_figheight(5)
 plt.show()
 
 fig.savefig("Plots/Heatmap1DHeatequation.pdf", bbox_inches="tight")
