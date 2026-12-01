@@ -223,7 +223,7 @@ fig = plt.figure()
 plt.semilogy(epoch, losses_L2)
 fig.set_figwidth(12)
 fig.set_figheight(5)
-plt.xlabel('Updates'), plt.ylabel('Relative L2 error')
+plt.xlabel('Updates', fontsize=20), plt.ylabel('Relative L2 error', fontsize=20)
 plt.show()
 fig.savefig("Plots/LBFGSL2_epochs.pdf", bbox_inches="tight")
 
